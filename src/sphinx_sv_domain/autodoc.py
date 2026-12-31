@@ -119,13 +119,42 @@ class SVAutoObject(SphinxDirective):
         name: str,
         kind: str,
     ) -> tuple[str, SVDecl, list[SVDecl]] | None:
-        for path in self._candidate_files():
+        first = None
+        matches: list[str] = []
+        # Overlapping source roots can enumerate the same file more than once.
+        for path in dict.fromkeys(os.path.normpath(p) for p in self._candidate_files()):
             parsed = self._parse(path)
-            self._report_diagnostics(path, parsed)
+            if first is None:
+                self._report_diagnostics(path, parsed)
             for decl in parsed.declarations:
                 if decl.kind == kind and decl.name == name:
-                    return path, decl, parsed.declarations
-        return None
+                    if first is None:
+                        first = path, decl, parsed.declarations
+                    else:
+                        self.env.note_dependency(path)
+                    matches.append(path)
+                    break
+
+        if len(matches) > 1:
+            sources = [self._source_label(path) for path in matches]
+            logger.warning(
+                "multiple sources for SystemVerilog %s '%s': %s; using %s. "
+                "Use :file: to select a source explicitly.",
+                kind,
+                name,
+                ", ".join(sources),
+                sources[0],
+                location=(self.env.docname, self.lineno),
+                type="sv",
+                subtype="ambiguous-source",
+            )
+        return first
+
+    def _source_label(self, path: str) -> str:
+        try:
+            return os.path.relpath(path, self.env.srcdir).replace(os.sep, "/")
+        except ValueError:  # Source on another Windows drive.
+            return path
 
     def _parse(self, path: str) -> ParseResult:
         cfg = self.config

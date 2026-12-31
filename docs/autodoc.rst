@@ -22,6 +22,11 @@ files or directories to search:
 
    sv_autodoc_source_path = ["../rtl", "../verif"]
 
+If several files declare the same kind of object with the same name, autodoc
+keeps the first match and warns with the candidate paths and the selected file.
+Use the ``:file:`` option to select a specific source without searching the
+other files.
+
 The directives
 --------------
 
