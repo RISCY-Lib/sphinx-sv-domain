@@ -322,6 +322,26 @@ def test_warning_cases(app: Sphinx, warning: StringIO) -> None:
     assert "could not find SystemVerilog module 'nonexistent_module'" in warnings
 
 
+@pytest.mark.sphinx(
+    "html",
+    testroot="sv-warnings",
+    freshenv=True,
+    confoverrides={"sv_autodoc_source_path": ["rtl/a.sv", "rtl"]},
+)
+def test_autodoc_duplicate_sources(app: Sphinx, warning: StringIO) -> None:
+    app.build()
+    warnings = warning.getvalue()
+    assert "multiple sources for SystemVerilog module 'variant'" in warnings
+    assert "rtl/a.sv, rtl/b.sv; using rtl/a.sv" in warnings
+    assert "pinned" not in warnings
+
+    sigs = _signatures((app.outdir / "index.html").read_text())
+    assert "port-variant-from_a" in sigs
+    assert "port-variant-from_b" not in sigs
+    assert "port-pinned-from_b" in sigs
+    assert "port-pinned-from_a" not in sigs
+
+
 @pytest.mark.sphinx("html", testroot="sv-noindex", freshenv=True)
 def test_autodoc_no_index_skips_members(app: Sphinx, warning: StringIO) -> None:
     app.build()

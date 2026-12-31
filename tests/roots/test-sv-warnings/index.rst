@@ -17,3 +17,11 @@ Autodoc of a missing unit
 -------------------------
 
 .. sv:automodule:: nonexistent_module
+
+Autodoc with two source variants
+--------------------------------
+
+.. sv:automodule:: variant
+
+.. sv:automodule:: pinned
+   :file: rtl/b.sv
